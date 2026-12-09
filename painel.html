@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com;">
+  <title>Painel — Controle de Vendas</title>
+  <meta name="theme-color" content="#07080D">
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="module" src="assets/js/painel.js" defer></script>
+</head>
+<body class="pagina-painel">
+  <div class="abertura" id="abertura" aria-live="polite">
+    <span class="abertura__logo" aria-hidden="true">◆</span>
+    <p class="abertura__texto" id="abertura-texto">Carregando sua loja…</p>
+  </div>
+
+  <div class="app" id="app" hidden>
+    <aside class="lateral" id="lateral" aria-label="Menu principal">
+      <div class="lateral__marca">
+        <span class="lateral__logo" aria-hidden="true">◆</span>
+        <div>
+          <strong class="lateral__loja" id="nome-loja">Loja</strong>
+          <span class="lateral__tipo" id="tipo-loja"></span>
+        </div>
+        <button type="button" class="lateral__recolher" id="botao-recolher" aria-label="Recolher menu" aria-pressed="false" title="Recolher menu">«</button>
+      </div>
+
+      <nav class="lateral__nav" id="menu-lateral"></nav>
+
+      <div class="lateral__rodape">
+        <span class="lateral__usuario" id="nome-usuario"></span>
+        <button type="button" class="botao botao--fantasma botao--pequeno" id="botao-sair">Sair</button>
+      </div>
+    </aside>
+
+    <div class="principal">
+      <header class="topo">
+        <button type="button" class="topo__menu" id="botao-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="lateral">
+          <span></span><span></span><span></span>
+        </button>
+        <h1 class="topo__titulo" id="titulo-tela">Relatórios</h1>
+        <a class="botao botao--primario botao--pequeno topo__acao" href="#nova-venda">＋ Venda</a>
+      </header>
+
+      <nav class="subnav" id="subnav" aria-label="Seções" hidden></nav>
+      <main class="conteudo" id="conteudo" tabindex="-1"></main>
+    </div>
+
+    <nav class="barra-inferior" id="barra-inferior" aria-label="Atalhos" hidden></nav>
+    <div class="sombra-menu" id="sombra-menu" hidden></div>
+  </div>
+</body>
+</html>

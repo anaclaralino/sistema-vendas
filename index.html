@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com;">
+  <title>Entrar — Controle de Vendas | DevStart</title>
+  <meta name="description" content="Acesso ao sistema de controle de vendas e lucro.">
+  <meta name="theme-color" content="#07080D">
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="module" src="assets/js/login.js" defer></script>
+</head>
+<body class="pagina-login">
+  <main class="login">
+    <section class="login__marca" aria-hidden="true">
+      <div class="login__orbe"></div>
+      <div class="login__grade"></div>
+      <div class="login__marca-conteudo">
+        <span class="selo">Controle de Vendas</span>
+        <h1 class="login__titulo-grande">Cada venda.<br><span>Cada centavo.</span></h1>
+        <p class="login__texto">Registre vendas, acompanhe o custo real de cada produto e veja o lucro por dia, mês, semestre e ano.</p>
+      </div>
+    </section>
+
+    <section class="login__painel">
+      <form class="login__formulario" id="formulario-login" novalidate>
+        <div class="login__cabecalho">
+          <span class="login__logo" aria-hidden="true">◆</span>
+          <h2 class="login__titulo">Entrar na sua loja</h2>
+          <p class="login__subtitulo">Use o e-mail e a senha da sua loja.</p>
+        </div>
+
+        <label class="campo">
+          <span class="campo__rotulo">E-mail</span>
+          <input class="campo__entrada" type="email" id="campo-email" name="email"
+                 autocomplete="email" maxlength="120" required aria-required="true">
+        </label>
+
+        <label class="campo">
+          <span class="campo__rotulo">Senha</span>
+          <input class="campo__entrada" type="password" id="campo-senha" name="senha"
+                 autocomplete="current-password" maxlength="128" minlength="6" required aria-required="true">
+        </label>
+
+        <p class="login__erro" id="mensagem-erro" role="alert" hidden></p>
+
+        <button type="submit" class="botao botao--primario botao--bloco" id="botao-entrar">Entrar</button>
+        <button type="button" class="botao-link" id="botao-esqueci">Esqueci minha senha</button>
+
+        <p class="login__rodape">
+          <a href="privacidade.html">Política de Privacidade</a> · DevStart © <span id="ano-atual"></span>
+        </p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

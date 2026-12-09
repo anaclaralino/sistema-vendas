@@ -1,7 +1,7 @@
 /* ==========================================================================
    Site: edita o que aparece no site da loja sem mexer em código.
-   - vitrine/{loja}/config/site   → contatos, Pix, parcelas e aviso do topo (todas as lojas)
-   - vitrine/{loja}/config/textos → textos do início, materiais, cores e perguntas (impressão 3D)
+   - vitrine/{loja}/config/site   → contatos, Pix, parcelas e aviso do topo (todas as lojas); na moda, também WhatsApp por região, frete grátis e a faixa de benefícios
+   - vitrine/{loja}/config/textos → textos do início, materiais, cores e perguntas (impressão 3D); na moda, textos do início, da identidade e da chamada final
    - vitrine/{loja}/config/fotos  → fotos dos materiais (impressão 3D), reduzidas no navegador
    Produtos e pedidos continuam nas telas Produtos e Pedidos do site.
    ========================================================================== */
@@ -47,6 +47,27 @@ const PADRAO_TEXTOS = Object.freeze({
   ],
 });
 
+/* Textos da moda: iguais aos que o site da Linové já traz de fábrica. */
+const PADRAO_TEXTOS_MODA = Object.freeze({
+  heroLinha1: 'Vista sua',
+  heroLinha2: 'identidade',
+  heroSubtitulo: 'Moda. Atitude. Identidade. Expresse sua essência com camisetas oversized que unem streetwear, Y2K e dark aesthetic.',
+  identidadeLinha1: 'Estilo não tem',
+  identidadeLinha2: 'regras.',
+  identidadeTexto: 'A LINOVÉ é uma marca independente de moda urbana que combina referências streetwear, Y2K e dark aesthetic para criar peças com personalidade. Transformamos roupas em formas de expressão, unindo atitude, autenticidade e identidade visual. Cada pessoa tem sua própria maneira de se expressar — e a LINOVÉ existe para acompanhar essa liberdade.',
+  ctaLinha1: 'Entra pra lista.',
+  ctaLinha2: 'Próximos drops em primeira mão.',
+});
+const PADRAO_BENEFICIOS = Object.freeze([
+  { titulo: 'Envio para todo o Brasil', sub: 'Frete grátis acima de R$ 299' },
+  { titulo: 'Parcele em até 3x', sub: 'Sem juros no cartão' },
+  { titulo: '5% off no Pix', sub: 'Pagamento à vista' },
+  { titulo: 'Primeira troca grátis', sub: 'Em até 7 dias' },
+]);
+const WHATSAPP_PADRAO_NORTE_NORDESTE = '5585999802312';
+const WHATSAPP_PADRAO_DEMAIS = '5511961569828';
+const FRETE_GRATIS_PADRAO = 299;
+
 /* ---------- Estado da tela ---------- */
 function mesclarTextos(salvos) {
   const base = PADRAO_TEXTOS;
@@ -57,11 +78,15 @@ function mesclarTextos(salvos) {
   };
 }
 
+function mesclarTextosModa(salvos) {
+  return { ...PADRAO_TEXTOS_MODA, ...Object.fromEntries(Object.entries(salvos).filter(([chave, v]) => chave in PADRAO_TEXTOS_MODA && typeof v === 'string' && v.trim())) };
+}
+
 /* ---------- HTML ---------- */
 const campoTexto = (nome, rotulo, valor, { max = 120, ajuda = '', area = false } = {}) => `
   <label class="campo"><span class="campo__rotulo">${rotulo}</span>
     ${area
-    ? `<textarea class="campo__entrada campo__entrada--area" name="${nome}" rows="3" maxlength="${max}">${escaparHtml(valor)}</textarea>`
+    ? `<textarea class="campo__entrada campo__entrada--area" name="${nome}" rows="${max > 300 ? 6 : 3}" maxlength="${max}">${escaparHtml(valor)}</textarea>`
     : `<input class="campo__entrada" name="${nome}" maxlength="${max}" value="${escaparHtml(valor)}">`}
     ${ajuda ? `<small class="campo__ajuda">${ajuda}</small>` : ''}</label>`;
 
@@ -83,6 +108,73 @@ function htmlContato(site) {
       <label class="interruptor"><input type="checkbox" name="avisoAtivo" ${aviso.ativo ? 'checked' : ''}><span>Mostrar aviso</span></label>
       ${campoTexto('avisoTexto', 'Texto do aviso', aviso.texto || '', { max: 160, ajuda: 'Ex.: Frete grátis acima de R$ 150 · Promoção até domingo' })}
       <div class="barra-salvar"><button type="submit" class="botao botao--primario">Salvar contato e vendas</button></div>
+    </form>`;
+}
+
+function htmlContatoModa(site) {
+  const aviso = site.aviso || {};
+  const gratis = site.freteGratisAcima === undefined ? FRETE_GRATIS_PADRAO : Number(site.freteGratisAcima) || 0;
+  return `
+    <form class="cartao formulario" data-secao="contato" novalidate>
+      <h2 class="cartao__titulo">Contato e vendas</h2>
+      <div class="grade-campos grade-campos--2">
+        ${campoTexto('whatsappNorteNordeste', 'WhatsApp Norte e Nordeste (com 55 e DDD)', site.whatsappNorteNordeste || WHATSAPP_PADRAO_NORTE_NORDESTE, { max: 20, ajuda: 'Só números. Ex.: 5585999999999' })}
+        ${campoTexto('whatsappDemais', 'WhatsApp demais regiões (com 55 e DDD)', site.whatsappDemais || WHATSAPP_PADRAO_DEMAIS, { max: 20, ajuda: 'Só números. Ex.: 5511999999999' })}
+        <label class="campo"><span class="campo__rotulo">Parcelas no cartão (máx.)</span>
+          <input class="campo__entrada" type="number" min="1" max="12" step="1" name="parcelas" value="${Math.max(1, Number(site.parcelas ?? 3))}"></label>
+        <label class="campo"><span class="campo__rotulo">Desconto no Pix (%)</span>
+          <input class="campo__entrada" type="number" min="0" max="50" step="0.5" name="descontoPix" value="${Number(site.descontoPix ?? 5)}"></label>
+        <label class="campo"><span class="campo__rotulo">Frete grátis acima de (R$)</span>
+          <input class="campo__entrada" type="number" min="0" max="10000" step="1" name="freteGratisAcima" value="${gratis}"><small class="campo__ajuda">0 = sem frete grátis</small></label>
+      </div>
+      <h3 class="cartao__subtitulo">Aviso no topo do site</h3>
+      <label class="interruptor"><input type="checkbox" name="avisoAtivo" ${aviso.ativo ? 'checked' : ''}><span>Mostrar aviso</span></label>
+      ${campoTexto('avisoTexto', 'Texto do aviso', aviso.texto || '', { max: 160, ajuda: 'Ex.: Frete grátis neste fim de semana' })}
+      <div class="barra-salvar"><button type="submit" class="botao botao--primario">Salvar contato e vendas</button></div>
+    </form>`;
+}
+
+function htmlBeneficios(site) {
+  const salvos = Array.isArray(site.beneficios) ? site.beneficios : [];
+  const linhas = PADRAO_BENEFICIOS.map((padrao, i) => {
+    const item = { ...padrao, ...(salvos[i] || {}) };
+    return `<fieldset class="material-adm">
+      <legend>Benefício ${i + 1}</legend>
+      <div class="grade-campos grade-campos--2">
+        ${campoTexto(`beneficio${i}.titulo`, 'Título', item.titulo, { max: 40 })}
+        ${campoTexto(`beneficio${i}.sub`, 'Frase de apoio', item.sub, { max: 50 })}
+      </div></fieldset>`;
+  }).join('');
+  return `
+    <form class="cartao formulario" data-secao="beneficios" novalidate>
+      <h2 class="cartao__titulo">Faixa de benefícios</h2>
+      <p class="nota">Os quatro destaques que aparecem logo abaixo do início do site.</p>
+      <div class="grade-materiais-adm">${linhas}</div>
+      <div class="barra-salvar"><button type="submit" class="botao botao--primario">Salvar benefícios</button></div>
+    </form>`;
+}
+
+function htmlInicioModa(textos) {
+  return `
+    <form class="cartao formulario" data-secao="inicio-moda" novalidate>
+      <h2 class="cartao__titulo">Textos do início</h2>
+      <div class="grade-campos grade-campos--2">
+        ${campoTexto('heroLinha1', 'Título — começo', textos.heroLinha1, { max: 30 })}
+        ${campoTexto('heroLinha2', 'Título — palavra em destaque', textos.heroLinha2, { max: 30, ajuda: 'O ponto final é colocado sozinho.' })}
+      </div>
+      ${campoTexto('heroSubtitulo', 'Frase de apoio', textos.heroSubtitulo, { max: 240, area: true })}
+      <h3 class="cartao__subtitulo">Nossa identidade</h3>
+      <div class="grade-campos grade-campos--2">
+        ${campoTexto('identidadeLinha1', 'Título — linha 1', textos.identidadeLinha1, { max: 30 })}
+        ${campoTexto('identidadeLinha2', 'Título — linha 2', textos.identidadeLinha2, { max: 30 })}
+      </div>
+      ${campoTexto('identidadeTexto', 'Texto', textos.identidadeTexto, { max: 600, area: true })}
+      <h3 class="cartao__subtitulo">Chamada para a lista</h3>
+      <div class="grade-campos grade-campos--2">
+        ${campoTexto('ctaLinha1', 'Título — linha 1', textos.ctaLinha1, { max: 40 })}
+        ${campoTexto('ctaLinha2', 'Título — linha 2', textos.ctaLinha2, { max: 50 })}
+      </div>
+      <div class="barra-salvar"><button type="submit" class="botao botao--primario">Salvar textos do início</button></div>
     </form>`;
 }
 
@@ -169,16 +261,44 @@ function htmlFaq(textos) {
 /* ---------- Leitura dos formulários ---------- */
 const valor = (formulario, nome) => formulario.elements[nome].value.trim();
 
+/** Só números; se vier sem o 55 do Brasil (DDD + número), coloca na frente para o link do WhatsApp funcionar. */
+function normalizarWhatsapp(texto) {
+  const digitos = String(texto || '').replace(/\D/g, '');
+  return digitos && digitos.length <= 11 ? `55${digitos}` : digitos;
+}
+
 function lerContato(formulario) {
   const instagram = valor(formulario, 'instagram');
   return {
-    whatsapp: valor(formulario, 'whatsapp').replace(/\D/g, ''),
+    whatsapp: normalizarWhatsapp(valor(formulario, 'whatsapp')),
     instagram: PADRAO_INSTAGRAM.test(instagram) ? instagram : '',
     email: valor(formulario, 'email'),
     parcelas: Math.max(0, Math.min(12, Math.round(lerNumero(formulario.elements.parcelas)))),
     descontoPix: Math.max(0, Math.min(50, lerNumero(formulario.elements.descontoPix))),
     aviso: { ativo: formulario.elements.avisoAtivo.checked, texto: valor(formulario, 'avisoTexto') },
   };
+}
+
+function lerContatoModa(formulario) {
+  const numero = (nome) => normalizarWhatsapp(valor(formulario, nome));
+  return {
+    whatsappNorteNordeste: numero('whatsappNorteNordeste'),
+    whatsappDemais: numero('whatsappDemais'),
+    parcelas: Math.max(1, Math.min(12, Math.round(lerNumero(formulario.elements.parcelas)))),
+    descontoPix: Math.max(0, Math.min(50, lerNumero(formulario.elements.descontoPix))),
+    freteGratisAcima: Math.max(0, Math.min(10000, lerNumero(formulario.elements.freteGratisAcima))),
+    aviso: { ativo: formulario.elements.avisoAtivo.checked, texto: valor(formulario, 'avisoTexto') },
+  };
+}
+
+function lerBeneficios(formulario) {
+  const beneficios = PADRAO_BENEFICIOS.map((_, i) => ({ titulo: valor(formulario, `beneficio${i}.titulo`), sub: valor(formulario, `beneficio${i}.sub`) }));
+  if (beneficios.some((b) => !b.titulo)) throw new Error('Cada benefício precisa de um título.');
+  return { beneficios };
+}
+
+function lerInicioModa(formulario) {
+  return Object.fromEntries(Object.keys(PADRAO_TEXTOS_MODA).map((chave) => [chave, valor(formulario, chave)]));
 }
 
 function lerInicio(formulario) {
@@ -266,7 +386,7 @@ export async function montar(container, contexto) {
   try {
     [site, textos, fotos] = await Promise.all([
       lerConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.SITE),
-      eh3d ? lerConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.TEXTOS) : {},
+      lerConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.TEXTOS),
       eh3d ? lerConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.FOTOS) : {},
     ]);
   } catch (erro) {
@@ -274,21 +394,24 @@ export async function montar(container, contexto) {
     return;
   }
   if (!contexto.estaAtiva()) return;
-  textos = mesclarTextos(textos);
+  textos = eh3d ? mesclarTextos(textos) : mesclarTextosModa(textos);
   fotos = { ...fotos };
 
   container.innerHTML = `
     <p class="barra-acoes__texto">O que você muda aqui aparece no site na hora. Produtos ficam em <a href="#produtos">Produtos</a> e pedidos em <a href="#pedidos-site">Pedidos do site</a>.</p>
     <div class="pilha site-adm">
-      ${htmlContato(site)}
-      ${eh3d ? htmlInicio(textos) + htmlMateriais(textos, fotos) + htmlFaq(textos) : ''}
+      ${eh3d
+    ? htmlContato(site) + htmlInicio(textos) + htmlMateriais(textos, fotos) + htmlFaq(textos)
+    : htmlContatoModa(site) + htmlBeneficios(site) + htmlInicioModa(textos)}
     </div>`;
   vincularListas(container);
   const formularioMateriais = container.querySelector('[data-secao="materiais"]');
   if (formularioMateriais) vincularFotos(formularioMateriais, fotos);
 
   const SECOES = {
-    contato: (f) => salvarConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.SITE, lerContato(f)),
+    contato: (f) => salvarConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.SITE, eh3d ? lerContato(f) : lerContatoModa(f)),
+    beneficios: (f) => salvarConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.SITE, lerBeneficios(f)),
+    'inicio-moda': (f) => salvarConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.TEXTOS, lerInicioModa(f)),
     inicio: (f) => salvarConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.TEXTOS, lerInicio(f)),
     materiais: (f) => Promise.all([
       salvarConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.TEXTOS, lerMateriais(f)),

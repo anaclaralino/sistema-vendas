@@ -7,7 +7,7 @@
    ========================================================================== */
 import { lerConfigVitrine, salvarConfigVitrine, DOCUMENTOS_CONFIG_SITE } from '../servicos/vitrine.js';
 import { TIPOS_LOJA } from '../nucleo/calculos.js';
-import { comprimirFoto } from './produto-site.js';
+import { comprimirFoto, PROPORCOES_FOTO, LADOS_FOTO, ajusteFotoSeguro } from './produto-site.js';
 import { escaparHtml, lerNumero, mostrarToast, mensagemDeErro, comCarregamento, estadoCarregando } from '../nucleo/interface.js';
 
 /* ---------- Constantes ---------- */
@@ -132,6 +132,33 @@ function htmlContatoModa(site) {
       ${campoTexto('avisoTexto', 'Texto do aviso', aviso.texto || '', { max: 160, ajuda: 'Ex.: Frete grátis neste fim de semana' })}
       <div class="barra-salvar"><button type="submit" class="botao botao--primario">Salvar contato e vendas</button></div>
     </form>`;
+}
+
+function htmlFotosProdutos(site) {
+  const { proporcao, lado } = ajusteFotoSeguro(site);
+  const proporcoes = Object.entries(PROPORCOES_FOTO)
+    .map(([chave, { rotulo }]) => `<option value="${chave}" ${chave === proporcao ? 'selected' : ''}>${rotulo}</option>`).join('');
+  const lados = LADOS_FOTO
+    .map((px) => `<option value="${px}" ${px === lado ? 'selected' : ''}>${px} px${px === 720 ? ' (padrão)' : ''}</option>`).join('');
+  return `
+    <form class="cartao formulario" data-secao="fotos-produtos" novalidate>
+      <h2 class="cartao__titulo">Fotos dos produtos</h2>
+      <div class="grade-campos grade-campos--2">
+        <label class="campo"><span class="campo__rotulo">Formato da foto</span>
+          <select class="campo__entrada" name="fotoProporcao">${proporcoes}</select>
+          <small class="campo__ajuda">É o formato do quadro no site. A foto é cortada no centro.</small></label>
+        <label class="campo"><span class="campo__rotulo">Tamanho máximo (lado maior)</span>
+          <select class="campo__entrada" name="fotoLado">${lados}</select>
+          <small class="campo__ajuda">Maior = mais nítida, porém mais pesada.</small></label>
+      </div>
+      <p class="nota">O formato aparece no site para todos os produtos. O corte e o tamanho valem para as próximas fotos que você enviar; para refazer uma foto antiga, abra o produto e escolha a foto de novo.</p>
+      <div class="barra-salvar"><button type="submit" class="botao botao--primario">Salvar fotos dos produtos</button></div>
+    </form>`;
+}
+
+function lerFotosProdutos(formulario) {
+  const { proporcao, lado } = ajusteFotoSeguro({ fotoProporcao: formulario.elements.fotoProporcao.value, fotoLado: formulario.elements.fotoLado.value });
+  return { fotoProporcao: proporcao, fotoLado: lado };
 }
 
 function htmlBeneficios(site) {
@@ -401,8 +428,8 @@ export async function montar(container, contexto) {
     <p class="barra-acoes__texto">O que você muda aqui aparece no site na hora. Produtos ficam em <a href="#produtos">Produtos</a> e pedidos em <a href="#pedidos-site">Pedidos do site</a>.</p>
     <div class="pilha site-adm">
       ${eh3d
-    ? htmlContato(site) + htmlInicio(textos) + htmlMateriais(textos, fotos) + htmlFaq(textos)
-    : htmlContatoModa(site) + htmlBeneficios(site) + htmlInicioModa(textos)}
+    ? htmlContato(site) + htmlFotosProdutos(site) + htmlInicio(textos) + htmlMateriais(textos, fotos) + htmlFaq(textos)
+    : htmlContatoModa(site) + htmlFotosProdutos(site) + htmlBeneficios(site) + htmlInicioModa(textos)}
     </div>`;
   vincularListas(container);
   const formularioMateriais = container.querySelector('[data-secao="materiais"]');
@@ -410,6 +437,7 @@ export async function montar(container, contexto) {
 
   const SECOES = {
     contato: (f) => salvarConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.SITE, eh3d ? lerContato(f) : lerContatoModa(f)),
+    'fotos-produtos': (f) => salvarConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.SITE, lerFotosProdutos(f)),
     beneficios: (f) => salvarConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.SITE, lerBeneficios(f)),
     'inicio-moda': (f) => salvarConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.TEXTOS, lerInicioModa(f)),
     inicio: (f) => salvarConfigVitrine(loja.id, DOCUMENTOS_CONFIG_SITE.TEXTOS, lerInicio(f)),

@@ -3,9 +3,29 @@
    destaque e novidade. A foto é reduzida no navegador antes de salvar.
    ========================================================================== */
 import { escaparHtml } from '../nucleo/interface.js';
+import { lerConfigVitrine, DOCUMENTOS_CONFIG_SITE } from '../servicos/vitrine.js';
 
 const LADO_MAXIMO_FOTO = 720;
 const QUALIDADE_FOTO = 0.78;
+
+/* Proporções que o dono pode escolher (largura:altura). "auto" = não corta, mantém a foto como veio. */
+export const PROPORCOES_FOTO = Object.freeze({
+  auto: { rotulo: 'Original (sem cortar)' },
+  '1:1': { rotulo: 'Quadrada (1:1)', razao: 1 },
+  '4:5': { rotulo: 'Retrato (4:5)', razao: 4 / 5 },
+  '3:4': { rotulo: 'Retrato alto (3:4)', razao: 3 / 4 },
+  '4:3': { rotulo: 'Paisagem (4:3)', razao: 4 / 3 },
+  '16:9': { rotulo: 'Panorâmica (16:9)', razao: 16 / 9 },
+});
+export const LADOS_FOTO = Object.freeze([600, 720, 900, 1080]);
+export const PROPORCAO_PADRAO = 'auto';
+
+/** Aceita só valores conhecidos; qualquer outra coisa volta ao padrão. */
+export function ajusteFotoSeguro(config = {}) {
+  const proporcao = Object.hasOwn(PROPORCOES_FOTO, config.fotoProporcao) ? config.fotoProporcao : PROPORCAO_PADRAO;
+  const lado = LADOS_FOTO.includes(Number(config.fotoLado)) ? Number(config.fotoLado) : LADO_MAXIMO_FOTO;
+  return { proporcao, lado };
+}
 
 export function htmlEtapaSite(produto, ehModa = true) {
   return `
@@ -49,15 +69,33 @@ function carregarImagem(origem) {
   });
 }
 
-/** Reduz para no máximo 720px e JPEG — cabe folgado no Firestore. */
-export async function comprimirFoto(arquivo, ladoMaximo = LADO_MAXIMO_FOTO) {
+/** Área da foto original que vira a foto final: corte centralizado na proporção pedida. */
+function areaDeCorte(imagem, proporcao) {
+  const razao = (PROPORCOES_FOTO[proporcao] || {}).razao;
+  if (!razao) return { x: 0, y: 0, largura: imagem.width, altura: imagem.height };
+  const largura = Math.min(imagem.width, imagem.height * razao);
+  const altura = largura / razao;
+  return { x: (imagem.width - largura) / 2, y: (imagem.height - altura) / 2, largura, altura };
+}
+
+/** Corta na proporção escolhida, reduz para o lado maior caber em `ladoMaximo` e salva em JPEG — cabe folgado no Firestore. */
+export async function comprimirFoto(arquivo, ladoMaximo = LADO_MAXIMO_FOTO, proporcao = PROPORCAO_PADRAO) {
   const imagem = await carregarImagem(await lerArquivo(arquivo));
-  const escala = Math.min(1, ladoMaximo / Math.max(imagem.width, imagem.height));
+  const corte = areaDeCorte(imagem, proporcao);
+  const escala = Math.min(1, ladoMaximo / Math.max(corte.largura, corte.altura));
   const tela = document.createElement('canvas');
-  tela.width = Math.round(imagem.width * escala);
-  tela.height = Math.round(imagem.height * escala);
-  tela.getContext('2d').drawImage(imagem, 0, 0, tela.width, tela.height);
+  tela.width = Math.max(1, Math.round(corte.largura * escala));
+  tela.height = Math.max(1, Math.round(corte.altura * escala));
+  tela.getContext('2d').drawImage(imagem, corte.x, corte.y, corte.largura, corte.altura, 0, 0, tela.width, tela.height);
   return tela.toDataURL('image/jpeg', QUALIDADE_FOTO);
+}
+
+async function lerAjusteDaLoja(lojaId) {
+  try {
+    return ajusteFotoSeguro(await lerConfigVitrine(lojaId, DOCUMENTOS_CONFIG_SITE.SITE));
+  } catch (erro) {
+    return ajusteFotoSeguro();
+  }
 }
 
 function mostrarFoto(formulario, dados) {
@@ -68,14 +106,15 @@ function mostrarFoto(formulario, dados) {
   formulario.querySelector('[data-remover-foto]').hidden = !dados;
 }
 
-export function vincularSite(formulario) {
+export function vincularSite(formulario, lojaId) {
   const campo = formulario.querySelector('[data-campo-foto]');
   if (!campo) return;
   campo.addEventListener('change', async () => {
     const [arquivo] = campo.files;
     if (!arquivo) return;
     try {
-      mostrarFoto(formulario, await comprimirFoto(arquivo));
+      const { lado, proporcao } = await lerAjusteDaLoja(lojaId);
+      mostrarFoto(formulario, await comprimirFoto(arquivo, lado, proporcao));
       formulario.elements.noSite.checked = true;
     } catch (erro) {
       mostrarFoto(formulario, '');
